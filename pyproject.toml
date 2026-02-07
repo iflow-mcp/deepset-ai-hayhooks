@@ -3,7 +3,7 @@ requires = ["hatchling", "hatch-vcs"]
 build-backend = "hatchling.build"
 
 [project]
-name = "hayhooks"
+name = "iflow-mcp_deepset-ai-hayhooks"
 dynamic = ["version"]
 description = 'Grab and deploy Haystack pipelines'
 readme = "README.md"
@@ -216,3 +216,6 @@ markers = [
   "asyncio: mark a test as an asyncio coroutine",
   "mcp: tests that require the MCP package",
 ]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/hayhooks"]

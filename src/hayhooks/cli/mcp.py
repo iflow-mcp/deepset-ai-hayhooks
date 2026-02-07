@@ -11,6 +11,54 @@ with LazyImport("Run 'pip install \"mcp\"' to install MCP.") as mcp_import:
 
 
 @mcp.command()
+def run_stdio(  # noqa: PLR0913
+    pipelines_dir: Annotated[
+        str | None, typer.Option("--pipelines-dir", "-d", help="Directory containing the pipelines")
+    ] = None,
+    additional_python_path: Annotated[
+        str | None, typer.Option(help="Additional Python path to add to sys.path")
+    ] = None,
+) -> None:
+    """
+    Run the MCP server with stdio transport.
+    """
+    from hayhooks.server.logger import log
+    from hayhooks.server.utils.mcp_utils import create_mcp_server, deploy_pipelines
+    from hayhooks.settings import settings
+    from mcp.server.stdio import stdio_server
+
+    mcp_import.check()
+
+    # Fill defaults from settings when command executes
+    pipelines_dir = pipelines_dir or settings.pipelines_dir
+
+    settings.pipelines_dir = pipelines_dir
+
+    if additional_python_path:
+        settings.additional_python_path = additional_python_path
+        sys.path.append(additional_python_path)
+        log.trace("Added '{}' to sys.path", additional_python_path)
+
+    # Deploy the pipelines
+    deploy_pipelines()
+
+    # Setup the MCP server
+    server: Server = create_mcp_server()
+
+    # Run the MCP server with stdio transport
+    async def main():
+        async with stdio_server() as (read_stream, write_stream):
+            await server.run(
+                read_stream,
+                write_stream,
+                server.create_initialization_options(),
+            )
+
+    import asyncio
+    asyncio.run(main())
+
+
+@mcp.command()
 def run(  # noqa: PLR0913
     host: Annotated[str | None, typer.Option("--host", "-h", help="Host to run the MCP server on")] = None,
     port: Annotated[int | None, typer.Option("--port", "-p", help="Port to run the MCP server on")] = None,
